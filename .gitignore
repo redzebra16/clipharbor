@@ -1,0 +1,8 @@
+*.bak
+*.new
+*.pdb
+/.vs/
+/bin/
+/obj/
+*.exe
+!/release/ClipHarbor.exe
