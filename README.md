@@ -1,25 +1,45 @@
 # ClipHarbor
 
-Windows desktop video converter powered by FFmpeg. German interface, light and dark themes, folder drag and drop, batch conversion, progress and an estimated completion time.
+Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
-## Installation
+[Download ClipHarbor 1.1.0](https://github.com/redzebra16/clipharbor/releases/download/v1.1.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
 
-Download [ClipHarbor.exe](release/ClipHarbor.exe) into a writable folder. Windows needs .NET Framework 4.8 and FFmpeg with ffprobe on PATH. Updates require Git for Windows with access to this private repository.
+![ClipHarbor in dark mode with drop zones, output profile, progress and activity log](docs/dark.png)
 
-## Bedienung
+<details>
+<summary>Light mode</summary>
 
-Quellordner hineinziehen und Ausgabe wählen. Standardmäßig legt ClipHarbor einen Unterordner für das Zielformat an. Ein eigener Zielordner kann über „Auswählen“ oder per Drag-and-drop festgelegt werden. „Konvertieren“ verarbeitet die Dateien direkt im Quellordner. Vorhandene Zieldateien bleiben erhalten.
+![ClipHarbor in light mode](docs/light.png)
 
-MP4 mit H.264 oder HEVC, MKV, MOV, WebM und AVI stehen zur Auswahl. Die Konvertierung übernimmt die erste Tonspur, wandelt HDR in SDR um und erzeugt eine konstante Bildrate. Untertitel und weitere Tonspuren werden nicht übernommen.
+</details>
+
+## Get started
+
+1. Install [FFmpeg](https://ffmpeg.org/download.html) with ffprobe on PATH. Use a full build with libx264, libx265, libvpx, zscale and tonemap. ClipHarbor requires Windows and .NET Framework 4.8.
+2. Save ClipHarbor.exe in a writable folder and run it. Pick your language on first launch. The gear button changes the language later. The sun or moon switches themes.
+3. Drop videos or one folder into Source. Folder scans cover only the top level. Click the drop zone to browse folders.
+4. Choose a format. Drop a destination folder onto Output folder or leave the automatic subfolder selected.
+5. Select Convert. Existing output files are skipped. Cancelling leaves completed files intact.
+
+## Output profiles
+
+| Container | Video | Audio |
+| --- | --- | --- |
+| MP4 | H.264 or HEVC | AAC |
+| MKV or MOV | H.264 | AAC |
+| WebM | VP9 | Opus |
+| AVI | MPEG-4 Part 2 | MP3 |
+
+Conversion keeps the source resolution with padding for odd dimensions, uses a constant frame rate and converts HLG or PQ to SDR. Only the first audio track is included. Subtitles are omitted. Output size can increase. Videos are processed locally.
+
+## Languages
+
+Deutsch · English · Español · Français · Italiano · Português · Nederlands · Polski · Türkçe · Русский · 简体中文 · 日本語
 
 ## Updates
 
-„Updates prüfen“ liest stabile Git-Tags im Format vX.Y.Z. Erst nach Bestätigung lädt ClipHarbor die Version aus dem privaten Repository, vergleicht SHA-256 und Versionsnummer und startet neu. Die bisherige EXE bleibt als versionsbezogene .bak-Datei erhalten. Bei Bedarf die Anwendung schließen und die Sicherung wieder in ClipHarbor.exe umbenennen. Nur vertrauenswürdigen Personen Schreibzugriff erteilen. Die Prüfsumme kommt aus demselben Repository und ist keine unabhängige Signatur.
+Install [Git for Windows](https://git-scm.com/download/win) for optional updates. Select Updates to check stable Git tags. After confirmation the app downloads the tagged project, compares the executable's version and SHA-256 with the release files, backs up the previous executable as a versioned .bak file and restarts. The checksum comes from the same repository and is not an independent digital signature. To roll back, close the app and restore the backup as ClipHarbor.exe.
 
 ## Build
 
-In Windows PowerShell im Projektverzeichnis Build.ps1 ausführen. Für eine neue Ausgabe beide Versionsattribute in App.cs ändern, neu bauen, Quellcode und release zusammen committen und mit der passenden Versionsnummer taggen. Keine Zugangsdaten einchecken.
-
-## Version 1.0.0
-
-Erste Git-Version mit sechs Ausgabeprofilen, umschaltbarem Design, Versionsanzeige und manueller Updateprüfung.
+Run `./Build.ps1` from Windows PowerShell. For a new release, change both version attributes in App.cs, rebuild, commit the source with the release directory and tag the commit as vX.Y.Z. Attach the matching executable and checksum to the GitHub release.

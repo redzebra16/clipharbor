@@ -19,7 +19,7 @@ partial class Converter {
    using(var p=Process.Start(info)){
      var output=p.StandardOutput.ReadToEndAsync();var err=p.StandardError.ReadToEndAsync();
      if(!p.WaitForExit(60000)){p.Kill();throw new TimeoutException("Git antwortet nicht.");}
-     if(p.ExitCode!=0)throw new IOException("GitHub nicht erreichbar. Bitte Git-Anmeldung und Zugriff auf das private Repository prüfen. "+err.Result.Trim());
+     if(p.ExitCode!=0)throw new IOException("GitHub nicht erreichbar. Bitte Netzwerk und Git-Zugriff prüfen. "+err.Result.Trim());
      return output.Result.Trim();
    }
  }
@@ -37,17 +37,17 @@ partial class Converter {
  }
  async Task CheckUpdate(){
    if(checking||running)return;
-   checking=true;update.Enabled=start.Enabled=false;
+   checking=true;update.Text=L("Prüfe …");settings.Enabled=update.Enabled=start.Enabled=false;
    string temp=Path.Combine(Path.GetTempPath(),"ClipHarbor-"+Guid.NewGuid().ToString("N"));
    string exe=Application.ExecutablePath,backup=exe+"."+VersionText+".bak",next=exe+"."+Guid.NewGuid()+".new";
    bool installed=false;
    try{
-     Directory.CreateDirectory(temp);Log("Prüfe GitHub auf Updates …");
+     Directory.CreateDirectory(temp);Log(L("Prüfe …"));
      var version=await Task.Run(()=>Latest(Git("ls-remote --tags --refs "+Repo+" v*",temp)));
      if(version==null){Log("Keine veröffentlichten Versionen gefunden.");return;}
-     if(version<=new Version(VersionText)){Log("ClipHarbor v"+VersionText+" ist aktuell.");return;}
-     if(MessageBox.Show(this,"Version "+version+" herunterladen, installieren und neu starten?","ClipHarbor",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-     Log("Lade v"+version+" …");
+     if(version<=new Version(VersionText)){Log("ClipHarbor v"+VersionText+" "+L("ist aktuell."));return;}
+     if(MessageBox.Show(this,"v"+version+"\n"+L("Update installieren und neu starten?"),"ClipHarbor",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+     Log("↓ v"+version+" …");
      await Task.Run(()=>{
        Git("clone --quiet --depth 1 --branch v"+version+" --single-branch "+Repo+" update",temp);
        string file=Path.Combine(temp,"update","release","ClipHarbor.exe");
@@ -56,9 +56,9 @@ partial class Converter {
      File.Move(exe,backup);
      try{File.Move(next,exe);Process.Start(exe);installed=true;}
      catch{if(File.Exists(exe))File.Move(exe,next);File.Move(backup,exe);throw;}
-   }catch(Exception ex){Log("Update nicht installiert. "+ex.Message);}
+   }catch(Exception ex){Log(L("Update nicht installiert.")+" "+ex.Message);}
    finally{
-     checking=false;update.Enabled=start.Enabled=true;
+     checking=false;update.Text=L("Updates");settings.Enabled=update.Enabled=start.Enabled=true;
      try{
        if(File.Exists(next))File.Delete(next);
        foreach(var path in Directory.GetFiles(temp,"*",SearchOption.AllDirectories))File.SetAttributes(path,FileAttributes.Normal);
