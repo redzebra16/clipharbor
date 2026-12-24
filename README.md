@@ -2,7 +2,7 @@
 
 Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
-[Download ClipHarbor 1.2.0](https://github.com/redzebra16/clipharbor/releases/download/v1.2.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
+[Download ClipHarbor 1.3.0](https://github.com/redzebra16/clipharbor/releases/download/v1.3.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
 
 ![ClipHarbor in dark mode with drop zones, output profile, progress and activity log](docs/dark.png)
 
@@ -19,7 +19,8 @@ Batch video conversion for Windows with drag and drop, six output profiles and a
 2. Save ClipHarbor.exe in a writable folder and run it. Pick your language on first launch. The gear button changes the language later. The sun or moon switches themes.
 3. Drop videos or one folder into Source. Folder scans cover only the top level. Click the drop zone to browse folders.
 4. Choose a format. Drop a destination folder onto Output folder or leave the automatic subfolder selected.
-5. Select Convert. Existing output files are skipped. Cancelling leaves completed files intact.
+5. Optionally select Estimate size. ClipHarbor encodes three temporary three-second samples per video or the whole clip for videos up to nine seconds. The log shows each estimate and the progress panel shows the combined estimate. Scene changes and keyframes can affect accuracy. Temporary clips are deleted after sampling.
+6. Select Convert. Existing output files are skipped. Cancelling leaves completed files intact.
 
 ## Output profiles
 
@@ -45,4 +46,5 @@ Install [Git for Windows](https://git-scm.com/download/win) for optional updates
 ## Build
 
 Run `./Build.ps1` from Windows PowerShell. For a new release, change both version attributes in App.cs, rebuild, commit the source with the release directory and tag the commit as vX.Y.Z. Attach the matching executable and checksum to the GitHub release.
+
 

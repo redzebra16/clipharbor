@@ -113,7 +113,7 @@ partial class Converter {
    };return t;
  }
  readonly int[] sizes=new int[6],levels=new int[6],widths={0,3840,2560,1920,1280,854,640},heights={0,2160,1440,1080,720,480,360};
- Tile resolution,compression;
+ Tile resolution,compression,preview;
  static string Bytes(long bytes){
    string[] units={"B","KB","MB","GB","TB"};int n=0;double v=bytes;
    while(v>=1000&&n<4){v/=1000;n++;}return v.ToString("0.##")+" "+units[n];
@@ -170,6 +170,7 @@ partial class Converter {
    bar=Place(new Meter(),662,140,144,144);status=Line(291,16,true);time=Line(319,14,false);current=Line(356,13,false);
    one=Place(new Meter(),566,390,336,9);
    log=Place(new TextBox{ReadOnly=true,Multiline=true,BorderStyle=BorderStyle.None,ScrollBars=ScrollBars.Vertical,Font=new Font("Segoe UI",14,GraphicsUnit.Pixel)},566,495,336,132);
+   preview=ActionButton(L("Größe schätzen"),733,97,186,40,0xE8EF);preview.Click+=async(s,e)=>await Run(true);
    SelectProfile(0);Theme();RefreshLanguage();Disposed+=(s,e)=>{if(backdrop!=null)backdrop.Dispose();};
  }
  void AppendLog(string msg){
@@ -229,9 +230,10 @@ partial class Converter {
    Txt(g,L("Zielordner"),49,315,300,30,16,ink,true);
    Txt(g,L("Ausgabeformat"),49,427,300,30,16,ink,true);
 
-   Txt(g,L("Fortschritt"),566,102,226,32,19,ink,true);
+   Txt(g,L("Fortschritt"),566,102,164,32,19,ink,true);
    Txt(g,L("Verlauf"),566,453,200,32,19,ink,true);
    Glyph(g,0xE81C,880,459,17,muted);
  }
 }
+
 

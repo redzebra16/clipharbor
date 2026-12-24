@@ -9,8 +9,8 @@ using System.Globalization;
 using System.Text;
 using System.Linq;
 
-[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
 partial class Converter : Form {
  TextBox log; Tile source,target; string[] selected;
  Tile start,stop,open,choose1,choose2;
@@ -86,10 +86,10 @@ partial class Converter : Form {
    string transfer;data.TryGetValue("color_transfer",out transfer);
    return new Clip{path=path,dest=dest,rate=rate,hdr=transfer=="arib-std-b67"||transfer=="smpte2084",duration=Duration(data)};
  }
- void Batch(string src,string dst){
+ void Batch(string src,string dst,bool estimate){
    var files=selected ?? Directory.GetFiles(src).Where(x=>inputs.Contains(Path.GetExtension(x).TrimStart('.')) && !x.EndsWith(".part."+ext,StringComparison.OrdinalIgnoreCase)).OrderBy(x=>x).ToArray();
    if(files.Length==0){UI(()=>status.Text=L("Keine Videodateien gefunden"));Log(L("Keine Videodateien gefunden")+"   "+src);return;}
-   Directory.CreateDirectory(dst);
+   if(!estimate)Directory.CreateDirectory(dst);
    var reserved=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    var jobs=new List<Clip>();int skipped=0,failed=0,done=0;
    foreach(string path in files){
@@ -110,7 +110,7 @@ partial class Converter : Form {
    for(int i=0;i<jobs.Count;i++){
      if(cancel)throw new OperationCanceledException();
      var c=jobs[i];string name=Path.GetFileName(c.path);
-     string tmp=Path.Combine(dst,Guid.NewGuid()+".part."+ext);
+     string tmp=Path.Combine(estimate?Path.GetTempPath():dst,Guid.NewGuid()+".part."+ext);
      Log(L("Start")+"   "+name+(c.hdr?"   HDR → SDR":""));
      UI(()=>{one.Value=0;current.Text=name;status.Text=L("Datei")+" "+(i+1)+" / "+jobs.Count;});
      string video="-c:v libx264 -preset veryfast -crf 18";
@@ -130,7 +130,26 @@ partial class Converter : Form {
      }
      if(c.hdr)vf+=",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:peak=10,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,sidedata=mode=delete";
      try{
-       Execute("ffmpeg","-v error -nostdin -nostats -progress pipe:1 -n -i "+Quote(c.path)+" -map 0:V:0 -map 0:a:0? -vf "+Quote(vf)+" -r "+c.rate+" -fps_mode cfr "+video+" -pix_fmt yuv420p "+(c.hdr?"-color_primaries bt709 -color_trc bt709 -colorspace bt709 ":"")+audio+" "+Quote(tmp),line=>{
+       string options=" -map 0:V:0 -map 0:a:0? -vf "+Quote(vf)+" -r "+c.rate+" -fps_mode cfr "+video+" -pix_fmt yuv420p "+(c.hdr?"-color_primaries bt709 -color_trc bt709 -colorspace bt709 ":"")+audio+" "+Quote(tmp);
+       string prefix="-v error -nostdin -nostats -n ";
+       if(estimate){
+         if(!(c.duration>0))throw new IOException(L("Länge unbekannt"));
+         int count=c.duration<=9?1:3;
+         double length=count==1?c.duration:3;
+         long sampled=0;
+         for(int k=0;k<count;k++){
+           double offset=(k+.5)*c.duration/count-length/2;
+           string seek=count==1?"":"-ss "+offset.ToString("F4",CultureInfo.InvariantCulture)+" ";
+           Execute("ffmpeg",prefix+seek+"-i "+Quote(c.path)+(count==1?"":" -t 3")+options,null);
+           sampled+=new FileInfo(tmp).Length;File.Delete(tmp);
+           UI(()=>{one.Value=100*(k+1)/count;bar.Value=(int)(100*(i+(k+1.0)/count)/jobs.Count);});
+         }
+         long expected=checked((long)Math.Round(sampled*c.duration/(count*length)));
+         long original=new FileInfo(c.path).Length;
+         before+=original;after+=expected;done++;
+         Log(name+"   ≈ "+Sizes(original,expected));continue;
+       }
+       Execute("ffmpeg",prefix+"-progress pipe:1 -i "+Quote(c.path)+options,line=>{
          long us;if(!line.StartsWith("out_time_us=")||!long.TryParse(line.Substring(12),out us))return;
          if(c.duration<=0){UI(()=>time.Text=L("Länge unbekannt"));return;} double sec=Math.Max(0,Math.Min(c.duration,us/1000000.0));
          double left=clock.Elapsed.TotalSeconds*(total-finished-sec)/Math.Max(.01,encoded+sec);
@@ -148,20 +167,27 @@ partial class Converter : Form {
      finished+=c.duration;
    }
    string summary=L("Fertig")+" "+done+"   ·   "+L("Übersprungen")+" "+skipped+"   ·   "+L("Fehler")+" "+failed;
+   if(estimate){
+     string result=done==0?"—": "≈ "+Sizes(before,after);
+     Log(summary);Log(L("Geschätzt")+"   "+result);
+     UI(()=>{status.Text=L("Geschätzt")+"   "+done+" / "+(done+failed);current.Text=result;time.Text="";one.Value=0;bar.Value=100;});
+     return;
+   }
    Log(summary);if(done>0)Log(L("Gesamt")+"  "+Sizes(before,after));UI(()=>{status.Text=summary;bar.Value=100;one.Value=0;current.Text=done>0?Sizes(before,after):"";time.Text=L("Dauer")+" "+clock.Elapsed.ToString(@"hh\:mm\:ss");});
  }
- async Task Run(){
+ async Task Run(bool estimate=false){
+   if(running||checking)return;
    if(source.Text==""||target.Text==""){MessageBox.Show(L("Bitte Videos oder einen Quellordner auswählen."));return;}
    string src=source.Text,dst=target.Text;
    if(String.Equals(Path.GetFullPath(src).TrimEnd('\\'),Path.GetFullPath(dst).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)){
      MessageBox.Show(L("Bitte einen anderen Zielordner wählen."));return;
    }
    Log(profiles[profile]+"  ·  "+Choice(true)+"  ·  "+Choice(false));
-   running=true;cancel=false;resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
-   bar.Value=one.Value=0;time.Text=L("Restzeit wird berechnet …");current.Text="";Log(src+" → "+dst);
-   try{await Task.Run(()=>Batch(src,dst));}
+   running=true;cancel=false;preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
+   bar.Value=one.Value=0;time.Text=estimate?L("Größe schätzen"):L("Restzeit wird berechnet …");current.Text="";Log(src+" → "+dst);
+   try{await Task.Run(()=>Batch(src,dst,estimate));}
    catch(Exception ex){status.Text=cancel?L("Abgebrochen"):L("Fehler");Log(cancel?L("Abgebrochen"):ex.Message);current.Text="";}
-   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
+   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
  }
  [STAThread] static void Main(string[] args){
    Application.EnableVisualStyles();
@@ -172,4 +198,5 @@ partial class Converter : Form {
    Application.Run(f);
  }
 }
+
 

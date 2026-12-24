@@ -9,7 +9,9 @@ using System.Collections.Generic;
 partial class Converter {
  static readonly string[] Names="Deutsch|English|Español|Français|Italiano|Português|Nederlands|Polski|Türkçe|Русский|简体中文|日本語".Split('|');
  static readonly string[] Codes="de en es fr it pt nl pl tr ru zh ja".Split(' ');
- static readonly Dictionary<string,string[]> Words=@"Auflösung|Resolution|Resolución|Résolution|Risoluzione|Resolução|Resolutie|Rozdzielczość|Çözünürlük|Разрешение|分辨率|解像度
+ static readonly Dictionary<string,string[]> Words=@"Größe schätzen|Estimate size|Estimar tamaño|Estimer la taille|Stima dimensioni|Estimar tamanho|Grootte schatten|Oszacuj rozmiar|Boyutu tahmin et|Оценить размер|估算大小|サイズを推定
+Geschätzt|Estimated|Estimado|Estimation|Stima|Estimativa|Geschat|Szacunkowo|Tahmini|Оценка|预计|推定
+Auflösung|Resolution|Resolución|Résolution|Risoluzione|Resolução|Resolutie|Rozdzielczość|Çözünürlük|Разрешение|分辨率|解像度
 Kompression|Compression|Compresión|Compression|Compressione|Compressão|Compressie|Kompresja|Sıkıştırma|Сжатие|压缩|圧縮
 Hohe Qualität|High quality|Alta calidad|Haute qualité|Alta qualità|Alta qualidade|Hoge kwaliteit|Wysoka jakość|Yüksek kalite|Высокое качество|高质量|高画質
 Ausgewogen|Balanced|Equilibrado|Équilibré|Bilanciato|Equilibrado|Gebalanceerd|Zrównoważona|Dengeli|Баланс|均衡|バランス
@@ -74,7 +76,7 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
  }
  void RefreshLanguage(){
    hints.SetToolTip(resolution,resolution.AccessibleName=L("Auflösung"));hints.SetToolTip(compression,compression.AccessibleName=L("Kompression"));
-   settings.AccessibleName=L("Einstellungen");mode.AccessibleName=L("Design wechseln");
+   preview.Text=preview.AccessibleName=L("Größe schätzen");settings.AccessibleName=L("Einstellungen");mode.AccessibleName=L("Design wechseln");
    source.AccessibleName=L("Quelle");target.AccessibleName=L("Zielordner");format.AccessibleName=L("Ausgabeformat");
    hints.SetToolTip(settings,L("Einstellungen")+" · "+L("Sprache"));hints.SetToolTip(mode,L("Design wechseln"));
    update.Text=L("Updates");start.Text=L("Konvertieren");stop.Text=L("Abbrechen");open.Text=L("Ziel öffnen");
@@ -102,4 +104,5 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
    }
  }
 }
+
 
