@@ -9,7 +9,8 @@ using System.Collections.Generic;
 partial class Converter {
  static readonly string[] Names="Deutsch|English|Español|Français|Italiano|Português|Nederlands|Polski|Türkçe|Русский|简体中文|日本語".Split('|');
  static readonly string[] Codes="de en es fr it pt nl pl tr ru zh ja".Split(' ');
- static readonly Dictionary<string,string[]> Words=@"Größe schätzen|Estimate size|Estimar tamaño|Estimer la taille|Stima dimensioni|Estimar tamanho|Grootte schatten|Oszacuj rozmiar|Boyutu tahmin et|Оценить размер|估算大小|サイズを推定
+ static readonly Dictionary<string,string[]> Words=@"FFmpeg installieren …|Installing FFmpeg …|Instalando FFmpeg …|Installation de FFmpeg …|Installazione FFmpeg …|Instalando FFmpeg …|FFmpeg installeren …|Instalacja FFmpeg …|FFmpeg kuruluyor …|Установка FFmpeg …|正在安装 FFmpeg…|FFmpeg をインストール中…
+Größe schätzen|Estimate size|Estimar tamaño|Estimer la taille|Stima dimensioni|Estimar tamanho|Grootte schatten|Oszacuj rozmiar|Boyutu tahmin et|Оценить размер|估算大小|サイズを推定
 Geschätzt|Estimated|Estimado|Estimation|Stima|Estimativa|Geschat|Szacunkowo|Tahmini|Оценка|预计|推定
 Auflösung|Resolution|Resolución|Résolution|Risoluzione|Resolução|Resolutie|Rozdzielczość|Çözünürlük|Разрешение|分辨率|解像度
 Kompression|Compression|Compresión|Compression|Compressione|Compressão|Compressie|Kompresja|Sıkıştırma|Сжатие|压缩|圧縮
@@ -104,5 +105,6 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
    }
  }
 }
+
 
 

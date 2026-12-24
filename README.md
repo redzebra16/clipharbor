@@ -2,7 +2,7 @@
 
 Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
-[Download ClipHarbor 1.3.0](https://github.com/redzebra16/clipharbor/releases/download/v1.3.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
+[Download ClipHarbor 1.4.0](https://github.com/redzebra16/clipharbor/releases/download/v1.4.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
 
 ![ClipHarbor in dark mode with drop zones, output profile, progress and activity log](docs/dark.png)
 
@@ -15,7 +15,7 @@ Batch video conversion for Windows with drag and drop, six output profiles and a
 
 ## Get started
 
-1. Install [FFmpeg](https://ffmpeg.org/download.html) with ffprobe on PATH. Use a full build with libx264, libx265, libvpx, zscale and tonemap. ClipHarbor requires Windows and .NET Framework 4.8.
+1. ClipHarbor requires Windows and .NET Framework 4.8. On startup it checks for FFmpeg and ffprobe. If missing, it automatically installs Gyan.FFmpeg for your Windows user via WinGet. This requires internet and Windows App Installer. Existing working tools are reused. For offline use, place both executables from a full [FFmpeg build](https://ffmpeg.org/download.html) in ffmpeg/bin next to ClipHarbor.exe before launching. The download does not bundle FFmpeg.
 2. Save ClipHarbor.exe in a writable folder and run it. Pick your language on first launch. The gear button changes the language later. The sun or moon switches themes.
 3. Drop videos or one folder into Source. Folder scans cover only the top level. Click the drop zone to browse folders.
 4. Choose a format. Drop a destination folder onto Output folder or leave the automatic subfolder selected.
@@ -46,5 +46,6 @@ Install [Git for Windows](https://git-scm.com/download/win) for optional updates
 ## Build
 
 Run `./Build.ps1` from Windows PowerShell. For a new release, change both version attributes in App.cs, rebuild, commit the source with the release directory and tag the commit as vX.Y.Z. Attach the matching executable and checksum to the GitHub release.
+
 
 

@@ -9,8 +9,8 @@ using System.Globalization;
 using System.Text;
 using System.Linq;
 
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
 partial class Converter : Form {
  TextBox log; Tile source,target; string[] selected;
  Tile start,stop,open,choose1,choose2;
@@ -49,6 +49,7 @@ partial class Converter : Form {
  }
  public Converter(){
    InitLanguage();Design();
+   if(Environment.GetCommandLineArgs().Length==1)Shown+=async(s,e)=>await EnsureTools();
    Log(L("Bereit"));
    start.Click+=async(s,e)=>await Run();
    stop.Click+=(s,e)=>{cancel=true;stop.Enabled=false;status.Text=L("Abbruch läuft …");lock(gate){try{if(active!=null)active.Kill();}catch(InvalidOperationException){}}};
@@ -58,7 +59,7 @@ partial class Converter : Form {
  void Log(string msg){UI(()=>AppendLog(msg));}
  static string Quote(string s){return "\""+s+"\"";}
  string Execute(string exe,string args,Action<string> progress){
-   var info=new ProcessStartInfo(exe+".exe",args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+   var info=new ProcessStartInfo(Path.Combine(toolsDir,exe+".exe"),args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
    using(var p=new Process{StartInfo=info}){
      lock(gate){if(cancel)throw new OperationCanceledException(); p.Start();active=p;}
      try{
@@ -176,7 +177,7 @@ partial class Converter : Form {
    Log(summary);if(done>0)Log(L("Gesamt")+"  "+Sizes(before,after));UI(()=>{status.Text=summary;bar.Value=100;one.Value=0;current.Text=done>0?Sizes(before,after):"";time.Text=L("Dauer")+" "+clock.Elapsed.ToString(@"hh\:mm\:ss");});
  }
  async Task Run(bool estimate=false){
-   if(running||checking)return;
+   if(running||checking||!await EnsureTools())return;
    if(source.Text==""||target.Text==""){MessageBox.Show(L("Bitte Videos oder einen Quellordner auswählen."));return;}
    string src=source.Text,dst=target.Text;
    if(String.Equals(Path.GetFullPath(src).TrimEnd('\\'),Path.GetFullPath(dst).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)){
@@ -198,5 +199,6 @@ partial class Converter : Form {
    Application.Run(f);
  }
 }
+
 
 
