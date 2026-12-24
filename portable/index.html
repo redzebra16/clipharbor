@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ClipHarbor · Portable</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;--ink:#eef5ff;--panel:#131e30ed;--field:#263449;--mint:#59e2bf;background:radial-gradient(circle at 12% 10%,#125358,transparent 37%),radial-gradient(circle at 87% 20%,#373363,transparent 40%),#0a111e;color:var(--ink);font:15px system-ui;min-height:100vh;margin:0;padding:6vh 5vw}
+body.light{color-scheme:light;--ink:#102942;--panel:#ffffffed;--field:#e4edf5;--mint:#07856c;background:#d1ede9}
+main,header{max-width:970px;margin:auto;display:flex;gap:16px;flex-wrap:wrap}header{align-items:center;margin-bottom:24px}b{font-size:28px;letter-spacing:-1px;margin-right:auto}i{color:var(--mint);font-style:normal}small{font-size:12px;letter-spacing:1px;color:var(--mint)}section{flex:1 1 340px;min-width:0;background:var(--panel);padding:26px;border-radius:22px}section:first-child{flex-grow:1.55}input,select,button{background:var(--field);color:inherit;border:0;border-radius:10px;padding:13px;font:inherit;min-width:0}button,select{cursor:pointer}button:hover{outline:1px solid var(--mint)}button:disabled{opacity:.5}div{display:flex;gap:9px;margin:9px 0 22px;flex-wrap:wrap}input,select,div button{flex:1}input{flex:5}#go{background:#59e2bf;color:#10352e;font-weight:bold}progress{width:100%;accent-color:var(--mint);margin:18px 0}pre{white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;max-height:300px;line-height:1.7;font-size:13px}h3{margin:0}label{font-weight:600}select{width:100%}#state{min-height:25px;color:var(--mint)}
+</style>
+<header><b><i>▶</i> ClipHarbor <small>PORTABLE · BETA</small></b><button onclick="document.body.classList.toggle('light')">☀ / ☾</button><button onclick="api('quit').catch(()=>document.body.textContent='ClipHarbor beendet')">Beenden</button></header>
+<main><section><label for=src>Quelle</label><div><input id=src placeholder="Video- oder Ordnerpfad"><button onclick="pick(src)">Ordner…</button></div>
+<label for=dst>Ziel</label><div><input id=dst placeholder="Automatischer Unterordner"><button onclick="pick(dst)">Ordner…</button></div>
+<label for=profile>Ausgabeformat</label><div><select id=profile><option>MP4 · H.264</option><option>MKV · H.264</option><option>MOV · H.264</option><option>WebM · VP9</option><option>AVI · MPEG-4</option><option>MP4 · HEVC</option></select></div>
+<div><select id=res aria-label="Auflösung"><option>Original</option><option>2160p</option><option>1440p</option><option>1080p</option><option>720p</option><option>480p</option><option>360p</option></select><select id=quality aria-label="Kompression"><option>Hohe Qualität</option><option>Ausgewogen</option><option>Stark komprimiert</option></select></div>
+<div><button id=estimate onclick="run(true)">Größe schätzen</button><button id=go onclick="run(false)">Konvertieren</button></div></section>
+<section><h3>Fortschritt</h3><progress id=bar max=100 value=0></progress><p id=state>Bereit</p><button disabled id=stop onclick="controller.abort()">Abbrechen</button><h4>Verlauf</h4><pre id=historyLog>Lokale Verarbeitung · FFmpeg</pre></section></main>
+<script>
+let controller
+const api=(path,data,signal)=>fetch('/'+path,{method:'POST',headers:{'X-Clip':location.hash.slice(1)},body:JSON.stringify(data),signal})
+async function pick(field){const r=await api('pick');if(r.ok)field.value=await r.text();else state.textContent=await r.text()}
+async function run(Estimate){
+controller=new AbortController();stopBtn.disabled=false;go.disabled=estimate.disabled=true;state.textContent='Analyse …';bar.value=0
+try{const r=await api('run',{Src:src.value,Dst:dst.value,Profile:profile.selectedIndex,Quality:quality.selectedIndex,Size:res.selectedIndex,Estimate},controller.signal)
+if(!r.ok)throw Error(await r.text())
+let buf='',reader=r.body.pipeThrough(new TextDecoderStream()).getReader()
+while(true){let {done,value}=await reader.read();if(done)break;buf+=value;let lines=buf.split('\n');buf=lines.pop()
+for(let line of lines){let [s,p]=JSON.parse(line);if(p>=0)bar.value=p;state.textContent=p<0?s:p+' % '+s;if(s&&!s.startsWith(' ·')){historyLog.textContent+='\n'+s;historyLog.scrollTop=historyLog.scrollHeight}}}
+}catch(e){state.textContent=e.name==='AbortError'?'Abgebrochen':e.message}finally{stopBtn.disabled=true;go.disabled=estimate.disabled=false}}
+const stopBtn=document.getElementById('stop')
+</script>

@@ -1,5 +1,7 @@
 # ClipHarbor
 
+[Linux, macOS and Windows ARM64 · Portable beta downloads](https://github.com/redzebra16/clipharbor/releases/tag/portable-beta1) · [Requirements and platform differences](portable/README.md)
+
 Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
 [Download ClipHarbor 1.4.0](https://github.com/redzebra16/clipharbor/releases/download/v1.4.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
@@ -46,6 +48,7 @@ Install [Git for Windows](https://git-scm.com/download/win) for optional updates
 ## Build
 
 Run `./Build.ps1` from Windows PowerShell. For a new release, change both version attributes in App.cs, rebuild, commit the source with the release directory and tag the commit as vX.Y.Z. Attach the matching executable and checksum to the GitHub release.
+
 
 
 
