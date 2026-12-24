@@ -1,6 +1,6 @@
-# ClipHarbor Portable · Beta 1
+# ClipHarbor Portable · Beta 2
 
-Download the [portable builds](https://github.com/redzebra16/clipharbor/releases/tag/portable-beta1). Choose x64 for Intel/AMD or ARM64 for Apple Silicon and other 64-bit ARM systems.
+Download the [portable builds](https://github.com/redzebra16/clipharbor/releases/tag/portable-beta2). Choose x64 for Intel/AMD or ARM64 for Apple Silicon and other 64-bit ARM systems.
 
 Extract the archive. Run ./ClipHarbor in a terminal on Linux or macOS. On Windows ARM64 run ClipHarbor.exe. Keep the terminal open. The app opens a local browser tab. If it does not, copy the printed private URL into your browser. Use Beenden to stop the local service. Closing the tab alone does not stop it.
 
@@ -13,3 +13,4 @@ This German-language beta has six profiles, compression, downscaling, HDR conver
 ## Build from this directory
 
 With Go 1.27 and FFmpeg installed, run go test main.go main_test.go. Build with CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o ClipHarbor main.go. Supported targets are linux and darwin with amd64 or arm64, and windows with arm64.
+ further features include live target bitrate estimates, shared metadata tags and a collapsible log. Hardware monitoring is specific to the Windows desktop edition.

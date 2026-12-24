@@ -24,6 +24,9 @@ import (
 var page string
 
 type Job struct {
+	Rate                   int
+	Scan                   bool
+	Tags                   map[string]string
 	Src, Dst               string
 	Profile, Quality, Size int
 	Estimate               bool
@@ -32,7 +35,7 @@ type Job struct {
 var extensions = []string{"mp4", "mkv", "mov", "webm", "avi", "mp4"}
 
 func run(ctx context.Context, j Job, emit func(string, int)) {
-	if j.Profile < 0 || j.Profile >= 6 || j.Size < 0 || j.Size > 6 || j.Quality < 0 || j.Quality > 2 || !filepath.IsAbs(j.Src) {
+	if j.Rate < 0 || j.Rate > 100000 || j.Profile < 0 || j.Profile >= 6 || j.Size < 0 || j.Size > 6 || j.Quality < 0 || j.Quality > 2 || !filepath.IsAbs(j.Src) {
 		emit("Quelle und Einstellungen prüfen", -1)
 		return
 	}
@@ -76,7 +79,7 @@ func run(ctx context.Context, j Job, emit func(string, int)) {
 		emit("Separaten Zielordner wählen", -1)
 		return
 	}
-	if !j.Estimate {
+	if !j.Estimate && !j.Scan {
 		if err := os.MkdirAll(j.Dst, 0755); err != nil {
 			emit(err.Error(), -1)
 			return
@@ -94,6 +97,25 @@ func run(ctx context.Context, j Job, emit func(string, int)) {
 		reserved[dst] = true
 		if _, e := os.Lstat(dst); !os.IsNotExist(e) {
 			emit("Übersprungen · "+name, -1)
+			continue
+		}
+		if j.Scan {
+			if ctx.Err() != nil {
+				return
+			}
+			data, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=duration", "-of", "default=nw=1", file).Output()
+			if err != nil {
+				emit(name, -3)
+				continue
+			}
+			d := 0.0
+			for _, line := range strings.Fields(string(data)) {
+				if strings.HasPrefix(line, "duration=") {
+					d, _ = strconv.ParseFloat(line[9:], 64)
+				}
+			}
+			rec, _ := json.Marshal([]any{name, d, strings.Contains(string(data), "codec_type=audio")})
+			emit(string(rec), -2)
 			continue
 		}
 		emit(fmt.Sprintf("%d / %d   %s", i+1, len(files), name), 100*i/len(files))
@@ -161,6 +183,19 @@ func encode(ctx context.Context, j Job, file, dst string, progress func(float64)
 	case 5:
 		codec = "-c:v libx265 -preset fast -crf " + []string{"23", "27", "31"}[q] + " -tag:v hvc1 -c:a aac"
 	}
+	if j.Rate > 0 {
+		tokens := strings.Fields(codec)
+		kept := []string{}
+		for i := 0; i < len(tokens); i++ {
+			switch tokens[i] {
+			case "-crf", "-q:v", "-b:v":
+				i++
+			default:
+				kept = append(kept, tokens[i])
+			}
+		}
+		codec = strings.Join(kept, " ") + " -b:v " + strconv.Itoa(j.Rate) + "k"
+	}
 	dir := filepath.Dir(dst)
 	count := 1
 	if j.Estimate {
@@ -190,6 +225,15 @@ func encode(ctx context.Context, j Job, file, dst string, progress func(float64)
 		}
 		args = append(args, "-map", "0:V:0", "-map", "0:a:0?", "-vf", vf, "-pix_fmt", "yuv420p", "-fps_mode", "cfr")
 		args = append(args, strings.Fields(codec)...)
+		for _, key := range []string{"title", "artist", "description", "date", "album", "genre", "copyright"} {
+			if v := strings.TrimSpace(j.Tags[key]); v != "" {
+				v = strings.ReplaceAll(v, "{file}", strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)))
+				args = append(args, "-metadata", key+"="+v)
+				if key == "description" {
+					args = append(args, "-metadata", "comment="+v, "-metadata", "synopsis="+v)
+				}
+			}
+		}
 		args = append(args, "-b:a", "128k", out)
 		cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 		var msg strings.Builder
@@ -220,7 +264,7 @@ func encode(ctx context.Context, j Job, file, dst string, progress func(float64)
 			return 0, e
 		}
 		sum += st.Size()
-		if !j.Estimate {
+		if !j.Estimate && !j.Scan {
 			if e = publish(out, dst); e != nil {
 				return 0, e
 			}
@@ -281,11 +325,13 @@ func main() {
 			return
 		}
 		var j Job
-		if r.URL.Path != "/run" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536)).Decode(&j) != nil || !busy.CompareAndSwap(false, true) {
+		if r.URL.Path != "/run" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536)).Decode(&j) != nil || (!j.Scan && !busy.CompareAndSwap(false, true)) {
 			http.Error(w, "Auftrag nicht verfügbar", 400)
 			return
 		}
-		defer busy.Store(false)
+		if !j.Scan {
+			defer busy.Store(false)
+		}
 		run(r.Context(), j, func(s string, p int) { json.NewEncoder(w).Encode([]any{s, p}); w.(http.Flusher).Flush() })
 	})
 	fmt.Println(url)

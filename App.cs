@@ -9,8 +9,8 @@ using System.Globalization;
 using System.Text;
 using System.Linq;
 
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.5.0.0")]
 partial class Converter : Form {
  TextBox log; Tile source,target; string[] selected;
  Tile start,stop,open,choose1,choose2;
@@ -33,7 +33,7 @@ partial class Converter : Form {
  }
  void ResetProgress(){
    open.Enabled=Directory.Exists(target.Text);
-   status.Text=L("Bereit");bar.Value=one.Value=0;current.Text="";time.Text="";Invalidate(true);
+   status.Text=L("Bereit");bar.Value=one.Value=0;current.Text="";time.Text="";Invalidate(true);ScanRates();
  }
  void SelectProfile(int i){
    profile=i;ext=extensions[i];format.Text=profiles[i];
@@ -123,6 +123,10 @@ partial class Converter : Form {
      int level=levels[profile];
      video=video.Replace("-crf 18","-crf "+new[]{18,23,28}[level]).Replace("-crf 23 -tag","-crf "+new[]{23,27,31}[level]+" -tag").Replace("-crf 30","-crf "+new[]{30,35,40}[level]).Replace("-q:v 3","-q:v "+new[]{3,6,10}[level]);
      if(level>0)audio=audio.Replace("192k","128k").Replace("160k","128k");
+     if(rates[profile]>0){
+       video=System.Text.RegularExpressions.Regex.Replace(video,@" -(crf|q:v|b:v) \d+","")+" -b:v "+rates[profile]+"k";
+       audio=audio.Replace("192k","128k").Replace("160k","128k");
+     }
      string vf="pad=ceil(iw/2)*2:ceil(ih/2)*2";
      int n=sizes[profile];
      if(n>0){
@@ -131,7 +135,7 @@ partial class Converter : Form {
      }
      if(c.hdr)vf+=",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:peak=10,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,sidedata=mode=delete";
      try{
-       string options=" -map 0:V:0 -map 0:a:0? -vf "+Quote(vf)+" -r "+c.rate+" -fps_mode cfr "+video+" -pix_fmt yuv420p "+(c.hdr?"-color_primaries bt709 -color_trc bt709 -colorspace bt709 ":"")+audio+" "+Quote(tmp);
+       string options=" -map 0:V:0 -map 0:a:0? -vf "+Quote(vf)+" -r "+c.rate+" -fps_mode cfr "+video+" -pix_fmt yuv420p "+(c.hdr?"-color_primaries bt709 -color_trc bt709 -colorspace bt709 ":"")+audio+Metadata(c.path)+" "+Quote(tmp);
        string prefix="-v error -nostdin -nostats -n ";
        if(estimate){
          if(!(c.duration>0))throw new IOException(L("Länge unbekannt"));
@@ -184,11 +188,11 @@ partial class Converter : Form {
      MessageBox.Show(L("Bitte einen anderen Zielordner wählen."));return;
    }
    Log(profiles[profile]+"  ·  "+Choice(true)+"  ·  "+Choice(false));
-   running=true;cancel=false;preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
+   scanId++;running=true;cancel=false;tags.Enabled=slider.Enabled=preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
    bar.Value=one.Value=0;time.Text=estimate?L("Größe schätzen"):L("Restzeit wird berechnet …");current.Text="";Log(src+" → "+dst);
    try{await Task.Run(()=>Batch(src,dst,estimate));}
    catch(Exception ex){status.Text=cancel?L("Abgebrochen"):L("Fehler");Log(cancel?L("Abgebrochen"):ex.Message);current.Text="";}
-   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
+   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;tags.Enabled=slider.Enabled=preview.Enabled=resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
  }
  [STAThread] static void Main(string[] args){
    Application.EnableVisualStyles();
@@ -199,6 +203,8 @@ partial class Converter : Form {
    Application.Run(f);
  }
 }
+
+
 
 
 

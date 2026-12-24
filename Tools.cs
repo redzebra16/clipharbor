@@ -57,7 +57,7 @@ partial class Converter {
        toolsDir=await Task.Run(()=>FindTools());
        if(toolsDir==null)throw new IOException("WinGet 0x"+code.ToString("X8"));
      }
-     status.Text=L("Bereit");Log("FFmpeg + FFprobe   ✓");return true;
+     status.Text=L("Bereit");Log("FFmpeg + FFprobe   ✓");ScanRates();return true;
    }catch(Exception ex){
      toolsDir=null;status.Text="FFmpeg · "+L("Fehler");
      Log(status.Text+"   "+ex.Message+Environment.NewLine+"winget install --id Gyan.FFmpeg --exact"+Environment.NewLine+"https://ffmpeg.org/download.html");
@@ -65,3 +65,4 @@ partial class Converter {
    }finally{checking=false;start.Enabled=preview.Enabled=update.Enabled=settings.Enabled=true;}
  }
 }
+

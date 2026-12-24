@@ -36,6 +36,11 @@ partial class Converter {
    protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hot=true;Invalidate();}
    protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hot=false;Invalidate();}
    protected override void OnPaint(PaintEventArgs e){
+     var f=(Converter)Parent;
+     if(f.backdrop!=null){
+       e.Graphics.DrawImageUnscaled(f.backdrop,-Left,-Top);
+       if(Top>80)using(var brush=new SolidBrush(Color.FromArgb(f.dark?212:220,f.card)))e.Graphics.FillRectangle(brush,ClientRectangle);
+     }
      e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;draw(e.Graphics,this);
      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(4,4,Width-8,Height-8),ForeColor,BackColor);
    }
@@ -84,7 +89,7 @@ partial class Converter {
    if(Directory.Exists(paths[0]))SetFolder(src,paths[0]);
    else{
      SetFolder(true,Path.GetDirectoryName(paths[0]));selected=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-     Log(selected.Length+" "+L("Videos ausgewählt"));source.Invalidate();
+     Log(selected.Length+" "+L("Videos ausgewählt"));source.Invalidate();ScanRates();
    }
  }
  Tile Folder(bool src,int y,int h){
@@ -100,10 +105,10 @@ partial class Converter {
      bool active=b.drag||b.hot&&b.Enabled;
      Box(g,1,1,445,h-3,13,b.drag?ControlPaint.Light(soft,.2f):active?soft:src?soft:input,active||src?mint:edge,src&&!active);
      if(src){
-       Glyph(g,0xE898,203,21,36,mint);
+       Glyph(g,0xE898,209,7,24,mint);
        string main=selected!=null?(selected.Length==1?Path.GetFileName(selected[0]):selected.Length+" "+L("Videos ausgewählt")):b.Text==""?L("Videos oder Ordner hier ablegen"):new DirectoryInfo(b.Text).Name;
-       Txt(g,b.drag?L("Jetzt loslassen"):main,15,68,418,28,18,ink,true,true);
-       Txt(g,b.Text==""?L("oder klicken, um einen Ordner auszuwählen"):b.Text,18,101,412,24,14,muted,false,true);
+       Txt(g,b.drag?L("Jetzt loslassen"):main,15,37,418,28,18,ink,true,true);
+       Txt(g,b.Text==""?L("oder klicken, um einen Ordner auszuwählen"):b.Text,18,66,412,24,14,muted,false,true);
      }else{
        Glyph(g,0xE8B7,14,18,21,mint);
        Txt(g,b.drag?L("Jetzt loslassen"):b.Text==""?L("Zielordner hier ablegen"):b.Text,54,8,340,23,14,ink,true);
@@ -125,9 +130,9 @@ partial class Converter {
    if(res)return i==0?L("Originalauflösung"):widths[i]+" × "+heights[i];
    return L(new[]{"Hohe Qualität","Ausgewogen","Stark komprimiert"}[i]);
  }
- string Choice(bool res){return Option(res,(res?sizes:levels)[profile]);}
+ string Choice(bool res){if(!res&&rates[profile]>0)return RateText();return Option(res,(res?sizes:levels)[profile]);}
  Tile Picker(bool res,int x){
-   var t=Place(new Tile(),x,526,219,43);
+   var t=Place(new Tile(),x,441,219,43);
    t.draw=(g,b)=>{
      Box(g,1,1,216,40,9,input,b.hot?mint:edge);
      Glyph(g,res?0xE7F4:0xE9A9,8,10,16,mint);
@@ -138,7 +143,7 @@ partial class Converter {
      m.Items.Add(res?L("Auflösung"):L("Kompression")).Enabled=false;
      for(int i=0;i<(res?widths.Length:3);i++){
        int j=i;var item=m.Items.Add(Option(res,i));
-       item.Click+=(o,a)=>{(res?sizes:levels)[profile]=j;ResetProgress();};
+       item.Click+=(o,a)=>{(res?sizes:levels)[profile]=j;if(!res)rates[profile]=0;ResetProgress();};
      }
      m.Closed+=(o,a)=>BeginInvoke(new Action(m.Dispose));m.Show(t,0,t.Height);
    };return t;
@@ -146,13 +151,14 @@ partial class Converter {
  void Design(){
    Text="ClipHarbor   v"+VersionText+"";Font=new Font("Segoe UI",10);DoubleBuffered=true;
    AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(960,676);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+   tags=ActionButton(L("Medieninfos"),454,20,200,42,0xE70F);tags.Click+=(s,e)=>EditTags();
    update=ActionButton(L("Updates"),666,20,160,42,0xE72C);update.Click+=async(s,e)=>await CheckUpdate();
    settings=ActionButton(L("Einstellungen"),835,20,46,42,0xE713);settings.Click+=(s,e)=>LanguageDialog(false);
    mode=ActionButton(L("Design wechseln"),890,20,46,42,0);
    try{dark=!File.Exists(pref)||File.ReadAllText(pref)!="light";}catch(IOException){}
    mode.Click+=(s,e)=>{dark=!dark;Theme();try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(pref,dark?"dark":"light");}catch(Exception ex){Log(ex.Message);}};
-   choose1=source=Folder(true,149,154);choose2=target=Folder(false,354,62);
-   format=Place(new Tile{AccessibleName=L("Ausgabeformat")},48,465,448,54);
+   choose1=source=Folder(true,141,100);choose2=target=Folder(false,279,62);
+   format=Place(new Tile{AccessibleName=L("Ausgabeformat")},48,382,448,54);
    format.draw=(g,t)=>{
      Box(g,1,1,445,51,10,input,t.hot?mint:edge);
      Glyph(g,0xE714,14,14,20,mint);Txt(g,t.Text,54,0,344,52,15,ink,true);Glyph(g,0xE70D,407,17,15,muted);
@@ -167,13 +173,14 @@ partial class Converter {
    stop=ActionButton(L("Abbrechen"),48,579,254,51,0xE71A);stop.Visible=false;stop.Enabled=false;
    open=ActionButton(L("Ziel öffnen"),314,579,182,51,0xE8B7);
    open.Click+=(s,e)=>{if(Directory.Exists(target.Text))System.Diagnostics.Process.Start("explorer.exe",Quote(target.Text));};
-   bar=Place(new Meter(),662,140,144,144);status=Line(291,16,true);time=Line(319,14,false);current=Line(356,13,false);
+   bar=Place(new Meter(),569,143,144,144);status=Line(291,16,true);time=Line(319,14,false);current=Line(356,13,false);
    one=Place(new Meter(),566,390,336,9);
    log=Place(new TextBox{ReadOnly=true,Multiline=true,BorderStyle=BorderStyle.None,ScrollBars=ScrollBars.Vertical,Font=new Font("Segoe UI",14,GraphicsUnit.Pixel)},566,495,336,132);
    preview=ActionButton(L("Größe schätzen"),733,97,186,40,0xE8EF);preview.Click+=async(s,e)=>await Run(true);
-   SelectProfile(0);Theme();RefreshLanguage();Disposed+=(s,e)=>{if(backdrop!=null)backdrop.Dispose();};
+   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);InitRate();InitSensors();SelectProfile(0);Theme();RefreshLanguage();Disposed+=(s,e)=>{if(backdrop!=null)backdrop.Dispose();};
  }
  void AppendLog(string msg){
+   last=msg.Replace(Environment.NewLine," ");fold.Invalidate();
    log.AppendText(DateTime.Now.ToString("HH:mm")+"   ");
    log.AppendText(msg+Environment.NewLine+Environment.NewLine);log.SelectionStart=log.TextLength;log.ScrollToCaret();
  }
@@ -221,19 +228,23 @@ partial class Converter {
    base.OnPaint(e);Graphics g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
    g.DrawImageUnscaled(backdrop,0,0);
    Color panel=Color.FromArgb(dark?212:220,card);
-   Box(g,24,20,42,42,12,mint,mint);
-   using(var brush=new SolidBrush(dark?bg:Color.White))g.FillPolygon(brush,new[]{new Point(40,30),new Point(40,52),new Point(56,41)});
+   g.DrawIcon(Icon,new Rectangle(24,20,42,42));
+
    Txt(g,"ClipHarbor",79,16,156,48,27,ink,true);
    Box(g,228,28,68,25,10,soft,soft);Txt(g,"v"+VersionText,228,28,68,25,13,mint,true,true);
    Box(g,24,84,496,568,18,panel,edge);Box(g,540,84,396,339,18,panel,edge);Box(g,540,440,396,212,18,panel,edge);
    Txt(g,L("Quelle"),49,102,420,34,19,ink,true);
-   Txt(g,L("Zielordner"),49,315,300,30,16,ink,true);
-   Txt(g,L("Ausgabeformat"),49,427,300,30,16,ink,true);
+   Txt(g,L("Zielordner"),49,246,300,30,16,ink,true);
+   Txt(g,L("Ausgabeformat"),49,348,300,30,16,ink,true);
 
    Txt(g,L("Fortschritt"),566,102,164,32,19,ink,true);
-   Txt(g,L("Verlauf"),566,453,200,32,19,ink,true);
-   Glyph(g,0xE81C,880,459,17,muted);
+   
+   
  }
 }
+
+
+
+
 
 

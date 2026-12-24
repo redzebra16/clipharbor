@@ -1,10 +1,10 @@
 # ClipHarbor
 
-[Linux, macOS and Windows ARM64 · Portable beta downloads](https://github.com/redzebra16/clipharbor/releases/tag/portable-beta1) · [Requirements and platform differences](portable/README.md)
+[Linux, macOS and Windows ARM64 · Portable beta downloads](https://github.com/redzebra16/clipharbor/releases/tag/portable-beta2) · [Requirements and platform differences](portable/README.md)
 
 Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
-[Download ClipHarbor 1.4.0](https://github.com/redzebra16/clipharbor/releases/download/v1.4.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
+[Download ClipHarbor 1.5.0](https://github.com/redzebra16/clipharbor/releases/download/v1.5.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
 
 ![ClipHarbor in dark mode with drop zones, output profile, progress and activity log](docs/dark.png)
 
@@ -23,6 +23,14 @@ Batch video conversion for Windows with drag and drop, six output profiles and a
 4. Choose a format. Drop a destination folder onto Output folder or leave the automatic subfolder selected.
 5. Optionally select Estimate size. ClipHarbor encodes three temporary three-second samples per video or the whole clip for videos up to nine seconds. The log shows each estimate and the progress panel shows the combined estimate. Scene changes and keyframes can affect accuracy. Temporary clips are deleted after sampling.
 6. Select Convert. Existing output files are skipped. Cancelling leaves completed files intact.
+
+## Live estimates and media tags
+
+Move the slider from Auto to 0.1–100 Mbit/s to set a target video bitrate. After probing durations, ClipHarbor updates the size per file and the batch total using duration, video rate, 128 kbit/s if audio is present, and 0.5% estimated overhead. Actual sizes vary, especially for short clips. Select a quality preset to return to Auto.
+
+Media tags can apply to all files or individual files in the Windows desktop edition. Use {file} for the original stem. Blank fields inherit the batch value or source metadata where supported. Use MP4 for Plex. Enable [Prefer local metadata](https://support.plex.tv/articles/advanced-settings-plex-movie-agent/) and refresh metadata. Display depends on the library agent. Existing files are skipped.
+
+Windows desktop shows system CPU and RAM usage, NVIDIA GPU 0 load and power via nvidia-smi and available CPU Package and DRAM power sensors via LibreHardwareMonitor or OpenHardwareMonitor. A dash means unavailable. Expand the log to see earlier events.
 
 ## Output profiles
 
@@ -51,4 +59,7 @@ Run `./Build.ps1` from Windows PowerShell. For a new release, change both versio
 
 
 
+
+
+For optional Authenticode signing, set CLIPHARBOR_CERT to the thumbprint of your trusted code signing certificate in CurrentUser/My before building. Unsigned downloads may trigger Windows SmartScreen.
 

@@ -16,7 +16,7 @@ func TestBatch(t *testing.T) {
 	}
 	for i, ext := range extensions {
 		dst := t.TempDir()
-		j := Job{src, dst, i, 1, 6, true}
+		j := Job{Src: src, Dst: dst, Profile: i, Quality: 1, Size: 6, Estimate: true, Rate: 1000, Tags: map[string]string{"title": "Test"}}
 		log := func(s string, p int) { t.Log(s) }
 		run(context.Background(), j, log)
 		out := filepath.Join(dst, "video."+ext)

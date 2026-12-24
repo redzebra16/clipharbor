@@ -9,7 +9,16 @@ using System.Collections.Generic;
 partial class Converter {
  static readonly string[] Names="Deutsch|English|Español|Français|Italiano|Português|Nederlands|Polski|Türkçe|Русский|简体中文|日本語".Split('|');
  static readonly string[] Codes="de en es fr it pt nl pl tr ru zh ja".Split(' ');
- static readonly Dictionary<string,string[]> Words=@"FFmpeg installieren …|Installing FFmpeg …|Instalando FFmpeg …|Installation de FFmpeg …|Installazione FFmpeg …|Instalando FFmpeg …|FFmpeg installeren …|Instalacja FFmpeg …|FFmpeg kuruluyor …|Установка FFmpeg …|正在安装 FFmpeg…|FFmpeg をインストール中…
+ static readonly Dictionary<string,string[]> Words=@"Medieninfos|Media tags|Metadatos|Métadonnées|Metadati|Metadados|Mediagegevens|Metadane|Medya bilgisi|Метаданные|媒体信息|メディア情報
+Alle Dateien|All files|Todos los archivos|Tous les fichiers|Tutti i file|Todos os arquivos|Alle bestanden|Wszystkie pliki|Tüm dosyalar|Все файлы|所有文件|全ファイル
+Titel|Title|Título|Titre|Titolo|Título|Titel|Tytuł|Başlık|Название|标题|タイトル
+Beschreibung|Description|Descripción|Description|Descrizione|Descrição|Beschrijving|Opis|Açıklama|Описание|描述|説明
+Ersteller|Creator|Autor|Auteur|Autore|Autor|Maker|Autor|Oluşturan|Автор|作者|作者
+Datum|Date|Fecha|Date|Data|Data|Datum|Data|Tarih|Дата|日期|日付
+Genre|Genre|Género|Genre|Genere|Gênero|Genre|Gatunek|Tür|Жанр|类型|ジャンル
+Album|Album|Álbum|Album|Album|Álbum|Album|Album|Albüm|Альбом|专辑|アルバム
+Leer lassen zum Beibehalten|Leave blank to inherit|Vacío para mantener|Laisser vide pour conserver|Lascia vuoto per mantenere|Deixe vazio para manter|Leeg laten om te behouden|Puste zachowuje wartość|Korumak için boş bırakın|Оставьте пустым для сохранения|留空保留原值|空欄で継承
+FFmpeg installieren …|Installing FFmpeg …|Instalando FFmpeg …|Installation de FFmpeg …|Installazione FFmpeg …|Instalando FFmpeg …|FFmpeg installeren …|Instalacja FFmpeg …|FFmpeg kuruluyor …|Установка FFmpeg …|正在安装 FFmpeg…|FFmpeg をインストール中…
 Größe schätzen|Estimate size|Estimar tamaño|Estimer la taille|Stima dimensioni|Estimar tamanho|Grootte schatten|Oszacuj rozmiar|Boyutu tahmin et|Оценить размер|估算大小|サイズを推定
 Geschätzt|Estimated|Estimado|Estimation|Stima|Estimativa|Geschat|Szacunkowo|Tahmini|Оценка|预计|推定
 Auflösung|Resolution|Resolución|Résolution|Risoluzione|Resolução|Resolutie|Rozdzielczość|Çözünürlük|Разрешение|分辨率|解像度
@@ -77,7 +86,7 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
  }
  void RefreshLanguage(){
    hints.SetToolTip(resolution,resolution.AccessibleName=L("Auflösung"));hints.SetToolTip(compression,compression.AccessibleName=L("Kompression"));
-   preview.Text=preview.AccessibleName=L("Größe schätzen");settings.AccessibleName=L("Einstellungen");mode.AccessibleName=L("Design wechseln");
+   tags.Text=L("Medieninfos")+(edits.Count>0?" ✓":"");DisplaySizes();preview.Text=preview.AccessibleName=L("Größe schätzen");settings.AccessibleName=L("Einstellungen");mode.AccessibleName=L("Design wechseln");
    source.AccessibleName=L("Quelle");target.AccessibleName=L("Zielordner");format.AccessibleName=L("Ausgabeformat");
    hints.SetToolTip(settings,L("Einstellungen")+" · "+L("Sprache"));hints.SetToolTip(mode,L("Design wechseln"));
    update.Text=L("Updates");start.Text=L("Konvertieren");stop.Text=L("Abbrechen");open.Text=L("Ziel öffnen");
@@ -105,6 +114,8 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
    }
  }
 }
+
+
 
 
 
