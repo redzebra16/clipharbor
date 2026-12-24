@@ -9,8 +9,8 @@ using System.Globalization;
 using System.Text;
 using System.Linq;
 
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.0.0")]
 partial class Converter : Form {
  TextBox log; Tile source,target; string[] selected;
  Tile start,stop,open,choose1,choose2;
@@ -105,7 +105,7 @@ partial class Converter : Form {
      if(File.Exists(dest)){skipped++;Log(L("Übersprungen")+"   "+Path.GetFileName(path));continue;}
      try{jobs.Add(Probe(path,dest));}catch(OperationCanceledException){throw;}catch(Exception ex){failed++;Log(L("Fehler")+"   "+Path.GetFileName(path)+"   "+ex.Message);}
    }
-   double total=jobs.Sum(x=>x.duration),finished=0,encoded=0;
+   long before=0,after=0;double total=jobs.Sum(x=>x.duration),finished=0,encoded=0;
    var clock=Stopwatch.StartNew();
    for(int i=0;i<jobs.Count;i++){
      if(cancel)throw new OperationCanceledException();
@@ -119,7 +119,15 @@ partial class Converter : Form {
      if(profile==5)video="-c:v libx265 -preset fast -crf 23 -tag:v hvc1";
      if(ext=="webm"){video="-c:v libvpx-vp9 -row-mt 1 -deadline good -cpu-used 4 -crf 30 -b:v 0";audio="-c:a libopus -b:a 160k -ar 48000 -ac 2";}
      if(ext=="avi"){video="-c:v mpeg4 -q:v 3";audio="-c:a libmp3lame -b:a 192k -ar 48000 -ac 2";}
+     int level=levels[profile];
+     video=video.Replace("-crf 18","-crf "+new[]{18,23,28}[level]).Replace("-crf 23 -tag","-crf "+new[]{23,27,31}[level]+" -tag").Replace("-crf 30","-crf "+new[]{30,35,40}[level]).Replace("-q:v 3","-q:v "+new[]{3,6,10}[level]);
+     if(level>0)audio=audio.Replace("192k","128k").Replace("160k","128k");
      string vf="pad=ceil(iw/2)*2:ceil(ih/2)*2";
+     int n=sizes[profile];
+     if(n>0){
+       int w=widths[n],h=heights[n];
+       vf="scale=w='min(iw,if(gte(iw,ih),"+w+","+h+"))':h='min(ih,if(gte(iw,ih),"+h+","+w+"))':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos";
+     }
      if(c.hdr)vf+=",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:peak=10,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,sidedata=mode=delete";
      try{
        Execute("ffmpeg","-v error -nostdin -nostats -progress pipe:1 -n -i "+Quote(c.path)+" -map 0:V:0 -map 0:a:0? -vf "+Quote(vf)+" -r "+c.rate+" -fps_mode cfr "+video+" -pix_fmt yuv420p "+(c.hdr?"-color_primaries bt709 -color_trc bt709 -colorspace bt709 ":"")+audio+" "+Quote(tmp),line=>{
@@ -134,13 +142,13 @@ partial class Converter : Form {
          });
        });
        if(cancel)throw new OperationCanceledException();
-       File.Move(tmp,c.dest);done++;encoded+=c.duration;Log(L("Fertig")+"   "+Path.GetFileName(c.dest));
+       long a=new FileInfo(c.path).Length,b=new FileInfo(tmp).Length;File.Move(tmp,c.dest);before+=a;after+=b;done++;encoded+=c.duration;Log(L("Fertig")+"   "+Path.GetFileName(c.dest)+"  "+Sizes(a,b));
      }catch(OperationCanceledException){throw;}catch(Exception ex){failed++;Log(L("Fehler")+"   "+name+"   "+ex.Message);}
      finally{if(File.Exists(tmp))File.Delete(tmp);}
      finished+=c.duration;
    }
    string summary=L("Fertig")+" "+done+"   ·   "+L("Übersprungen")+" "+skipped+"   ·   "+L("Fehler")+" "+failed;
-   Log(summary);UI(()=>{status.Text=summary;bar.Value=100;one.Value=0;current.Text="";time.Text=L("Dauer")+" "+clock.Elapsed.ToString(@"hh\:mm\:ss");});
+   Log(summary);if(done>0)Log(L("Gesamt")+"  "+Sizes(before,after));UI(()=>{status.Text=summary;bar.Value=100;one.Value=0;current.Text=done>0?Sizes(before,after):"";time.Text=L("Dauer")+" "+clock.Elapsed.ToString(@"hh\:mm\:ss");});
  }
  async Task Run(){
    if(source.Text==""||target.Text==""){MessageBox.Show(L("Bitte Videos oder einen Quellordner auswählen."));return;}
@@ -148,12 +156,12 @@ partial class Converter : Form {
    if(String.Equals(Path.GetFullPath(src).TrimEnd('\\'),Path.GetFullPath(dst).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)){
      MessageBox.Show(L("Bitte einen anderen Zielordner wählen."));return;
    }
-   Log(profiles[profile]);
-   running=true;cancel=false;settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
+   Log(profiles[profile]+"  ·  "+Choice(true)+"  ·  "+Choice(false));
+   running=true;cancel=false;resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=false;stop.Enabled=true;stop.Visible=true;start.Visible=false;
    bar.Value=one.Value=0;time.Text=L("Restzeit wird berechnet …");current.Text="";Log(src+" → "+dst);
    try{await Task.Run(()=>Batch(src,dst));}
    catch(Exception ex){status.Text=cancel?L("Abgebrochen"):L("Fehler");Log(cancel?L("Abgebrochen"):ex.Message);current.Text="";}
-   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
+   finally{running=false;stop.Visible=false;start.Visible=true;stop.Enabled=false;resolution.Enabled=compression.Enabled=settings.Enabled=update.Enabled=format.Enabled=start.Enabled=choose1.Enabled=choose2.Enabled=true;open.Enabled=Directory.Exists(dst);if(!time.Text.StartsWith(L("Dauer")))time.Text="";}
  }
  [STAThread] static void Main(string[] args){
    Application.EnableVisualStyles();
@@ -164,3 +172,4 @@ partial class Converter : Form {
    Application.Run(f);
  }
 }
+

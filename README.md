@@ -2,7 +2,7 @@
 
 Batch video conversion for Windows with drag and drop, six output profiles and a live time estimate.
 
-[Download ClipHarbor 1.1.0](https://github.com/redzebra16/clipharbor/releases/download/v1.1.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
+[Download ClipHarbor 1.2.0](https://github.com/redzebra16/clipharbor/releases/download/v1.2.0/ClipHarbor.exe) · [SHA-256](release/ClipHarbor.exe.sha256) · [Releases](https://github.com/redzebra16/clipharbor/releases)
 
 ![ClipHarbor in dark mode with drop zones, output profile, progress and activity log](docs/dark.png)
 
@@ -30,7 +30,9 @@ Batch video conversion for Windows with drag and drop, six output profiles and a
 | WebM | VP9 | Opus |
 | AVI | MPEG-4 Part 2 | MP3 |
 
-Conversion keeps the source resolution with padding for odd dimensions, uses a constant frame rate and converts HLG or PQ to SDR. Only the first audio track is included. Subtitles are omitted. Output size can increase. Videos are processed locally.
+Choose High quality, Balanced or High compression for each profile. Set a resolution limit from 360p to 2160p or keep the original. Portrait videos use the rotated limit. The log shows actual input and output sizes and the percentage change for each video and for the batch. Use a new destination when comparing settings.
+
+By default, conversion keeps the source resolution with padding for odd dimensions, uses a constant frame rate and converts HLG or PQ to SDR. Only the first audio track is included. Subtitles are omitted. Output size can increase. Videos are processed locally.
 
 ## Languages
 
@@ -43,3 +45,4 @@ Install [Git for Windows](https://git-scm.com/download/win) for optional updates
 ## Build
 
 Run `./Build.ps1` from Windows PowerShell. For a new release, change both version attributes in App.cs, rebuild, commit the source with the release directory and tag the commit as vX.Y.Z. Attach the matching executable and checksum to the GitHub release.
+

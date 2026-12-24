@@ -9,7 +9,12 @@ using System.Collections.Generic;
 partial class Converter {
  static readonly string[] Names="Deutsch|English|Español|Français|Italiano|Português|Nederlands|Polski|Türkçe|Русский|简体中文|日本語".Split('|');
  static readonly string[] Codes="de en es fr it pt nl pl tr ru zh ja".Split(' ');
- static readonly Dictionary<string,string[]> Words=@"Einstellungen|Settings|Ajustes|Paramètres|Impostazioni|Configurações|Instellingen|Ustawienia|Ayarlar|Настройки|设置|設定
+ static readonly Dictionary<string,string[]> Words=@"Auflösung|Resolution|Resolución|Résolution|Risoluzione|Resolução|Resolutie|Rozdzielczość|Çözünürlük|Разрешение|分辨率|解像度
+Kompression|Compression|Compresión|Compression|Compressione|Compressão|Compressie|Kompresja|Sıkıştırma|Сжатие|压缩|圧縮
+Hohe Qualität|High quality|Alta calidad|Haute qualité|Alta qualità|Alta qualidade|Hoge kwaliteit|Wysoka jakość|Yüksek kalite|Высокое качество|高质量|高画質
+Ausgewogen|Balanced|Equilibrado|Équilibré|Bilanciato|Equilibrado|Gebalanceerd|Zrównoważona|Dengeli|Баланс|均衡|バランス
+Stark komprimiert|High compression|Alta compresión|Forte compression|Alta compressione|Alta compressão|Sterke compressie|Silna kompresja|Yüksek sıkıştırma|Сильное сжатие|高压缩|高圧縮
+Einstellungen|Settings|Ajustes|Paramètres|Impostazioni|Configurações|Instellingen|Ustawienia|Ayarlar|Настройки|设置|設定
 Sprache|Language|Idioma|Langue|Lingua|Idioma|Taal|Język|Dil|Язык|语言|言語
 Übernehmen|Apply|Aplicar|Appliquer|Applica|Aplicar|Toepassen|Zastosuj|Uygula|Применить|应用|適用
 Quelle|Source|Origen|Source|Origine|Origem|Bron|Źródło|Kaynak|Источник|来源|入力
@@ -68,6 +73,7 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
    if(Environment.GetCommandLineArgs().Length==1)Shown+=(s,e)=>LanguageDialog(true);
  }
  void RefreshLanguage(){
+   hints.SetToolTip(resolution,resolution.AccessibleName=L("Auflösung"));hints.SetToolTip(compression,compression.AccessibleName=L("Kompression"));
    settings.AccessibleName=L("Einstellungen");mode.AccessibleName=L("Design wechseln");
    source.AccessibleName=L("Quelle");target.AccessibleName=L("Zielordner");format.AccessibleName=L("Ausgabeformat");
    hints.SetToolTip(settings,L("Einstellungen")+" · "+L("Sprache"));hints.SetToolTip(mode,L("Design wechseln"));
@@ -96,3 +102,4 @@ Abbruch läuft …|Cancelling …|Cancelando …|Annulation …|Annullamento …
    }
  }
 }
+

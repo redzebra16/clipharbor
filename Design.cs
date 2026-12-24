@@ -112,6 +112,37 @@ partial class Converter {
      }
    };return t;
  }
+ readonly int[] sizes=new int[6],levels=new int[6],widths={0,3840,2560,1920,1280,854,640},heights={0,2160,1440,1080,720,480,360};
+ Tile resolution,compression;
+ static string Bytes(long bytes){
+   string[] units={"B","KB","MB","GB","TB"};int n=0;double v=bytes;
+   while(v>=1000&&n<4){v/=1000;n++;}return v.ToString("0.##")+" "+units[n];
+ }
+ static string Sizes(long a,long b){
+   return Bytes(a)+" → "+Bytes(b)+(a==0?"":"  ("+(100.0*b/a-100).ToString("+0.#;-0.#;0")+" %)");
+ }
+ string Option(bool res,int i){
+   if(res)return i==0?L("Originalauflösung"):widths[i]+" × "+heights[i];
+   return L(new[]{"Hohe Qualität","Ausgewogen","Stark komprimiert"}[i]);
+ }
+ string Choice(bool res){return Option(res,(res?sizes:levels)[profile]);}
+ Tile Picker(bool res,int x){
+   var t=Place(new Tile(),x,526,219,43);
+   t.draw=(g,b)=>{
+     Box(g,1,1,216,40,9,input,b.hot?mint:edge);
+     Glyph(g,res?0xE7F4:0xE9A9,8,10,16,mint);
+     Txt(g,Choice(res),35,0,155,42,13,ink,true);Glyph(g,0xE70D,187,12,13,muted);
+   };
+   t.Click+=(s,e)=>{
+     var m=new ContextMenuStrip{ShowImageMargin=false,Font=Font};
+     m.Items.Add(res?L("Auflösung"):L("Kompression")).Enabled=false;
+     for(int i=0;i<(res?widths.Length:3);i++){
+       int j=i;var item=m.Items.Add(Option(res,i));
+       item.Click+=(o,a)=>{(res?sizes:levels)[profile]=j;ResetProgress();};
+     }
+     m.Closed+=(o,a)=>BeginInvoke(new Action(m.Dispose));m.Show(t,0,t.Height);
+   };return t;
+ }
  void Design(){
    Text="ClipHarbor   v"+VersionText+"";Font=new Font("Segoe UI",10);DoubleBuffered=true;
    AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(960,676);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
@@ -131,13 +162,14 @@ partial class Converter {
      for(int i=0;i<profiles.Length;i++){int j=i;var item=m.Items.Add(profiles[i]);item.AutoSize=false;item.Size=new Size(445,36);item.Click+=(o,a)=>SelectProfile(j);}
      m.Closed+=(o,a)=>BeginInvoke(new Action(m.Dispose));m.Show(format,0,format.Height);
    };
+   resolution=Picker(true,48);compression=Picker(false,277);
    start=ActionButton(L("Konvertieren"),48,579,254,51,0xE768);
    stop=ActionButton(L("Abbrechen"),48,579,254,51,0xE71A);stop.Visible=false;stop.Enabled=false;
    open=ActionButton(L("Ziel öffnen"),314,579,182,51,0xE8B7);
    open.Click+=(s,e)=>{if(Directory.Exists(target.Text))System.Diagnostics.Process.Start("explorer.exe",Quote(target.Text));};
    bar=Place(new Meter(),662,140,144,144);status=Line(291,16,true);time=Line(319,14,false);current=Line(356,13,false);
    one=Place(new Meter(),566,390,336,9);
-   log=Place(new TextBox{ReadOnly=true,Multiline=true,BorderStyle=BorderStyle.None,ScrollBars=ScrollBars.None,Font=new Font("Segoe UI",14,GraphicsUnit.Pixel)},566,495,336,132);
+   log=Place(new TextBox{ReadOnly=true,Multiline=true,BorderStyle=BorderStyle.None,ScrollBars=ScrollBars.Vertical,Font=new Font("Segoe UI",14,GraphicsUnit.Pixel)},566,495,336,132);
    SelectProfile(0);Theme();RefreshLanguage();Disposed+=(s,e)=>{if(backdrop!=null)backdrop.Dispose();};
  }
  void AppendLog(string msg){
@@ -196,9 +228,10 @@ partial class Converter {
    Txt(g,L("Quelle"),49,102,420,34,19,ink,true);
    Txt(g,L("Zielordner"),49,315,300,30,16,ink,true);
    Txt(g,L("Ausgabeformat"),49,427,300,30,16,ink,true);
-   Txt(g,L("Originalauflösung")+"   ·   HDR → SDR   ·   "+L("Erste Tonspur"),49,525,449,32,13,muted);
+
    Txt(g,L("Fortschritt"),566,102,226,32,19,ink,true);
    Txt(g,L("Verlauf"),566,453,200,32,19,ink,true);
    Glyph(g,0xE81C,880,459,17,muted);
  }
 }
+
